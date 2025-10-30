@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prensa Hidráulica 3D - Principio de Pascal</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;700&family=Raleway:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            background: linear-gradient(135deg, #1a1207 0%, #2a1c0f 100%);
+            color: #e4d6a7;
+            font-family: 'Raleway', sans-serif;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(circle at 20% 30%, rgba(212, 175, 55, 0.1) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 70%, rgba(139, 69, 19, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .decorative-elements { position: fixed; width: 100%; height: 100%; top: 0; left: 0; pointer-events: none; z-index: 1; overflow: hidden; }
+        .gear { position: absolute; font-size: 3rem; color: rgba(212, 175, 55, 0.2); animation: rotate 20s linear infinite; }
+        .gear-1 { top: 10%; left: 5%; }
+        .gear-2 { bottom: 10%; right: 5%; animation-direction: reverse; }
+        .gear-3 { top: 40%; right: 10%; font-size: 2rem; animation-duration: 15s; }
+        @keyframes rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+        .container { max-width: 1600px; margin: 0 auto; padding: 30px 20px; position: relative; z-index: 2; }
+        h1 {
+            font-family: 'Cinzel', serif;
+            font-size: 3rem;
+            color: #D4AF37;
+            text-shadow: 3px 3px 0 #8B4513, 6px 6px 0 rgba(0, 0, 0, 0.5);
+            margin-bottom: 10px;
+            letter-spacing: 2px;
+            text-align: center;
+        }
+        h1::before, h1::after { content: "⚙"; position: relative; margin: 0 20px; font-size: 2rem; color: #8B4513; }
+        .subtitle { font-size: 1.3rem; color: #e4d6a7; font-style: italic; margin-bottom: 30px; letter-spacing: 1px; text-align: center; }
+        .content-grid { display: grid; grid-template-columns: 350px 1fr; gap: 20px; margin-top: 20px; }
+        .panel {
+            background: radial-gradient(ellipse at center, #2a1c0f 0%, #1a1207 100%),
+                        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(139, 69, 19, 0.2) 2px, rgba(139, 69, 19, 0.2) 4px);
+            border: 3px solid #8B4513;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(139, 69, 19, 0.7), inset 0 0 50px rgba(0, 0, 0, 0.8);
+            height: fit-content;
+        }
+        h2 {
+            font-family: 'Cinzel', serif;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            color: #D4AF37;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+            border-bottom: 2px solid #8B4513;
+            padding-bottom: 10px;
+        }
+        .caja-btn {
+            width: 100%; padding: 12px; margin-bottom: 10px;
+            border: 2px solid #8B4513; border-radius: 8px;
+            background: linear-gradient(to bottom, rgba(139, 69, 19, 0.3), rgba(42, 28, 15, 0.5));
+            color: #e4d6a7; cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: 'Raleway', sans-serif;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .caja-btn:hover { transform: translateY(-3px); box-shadow: 0 5px 15px rgba(212, 175, 55, 0.5); }
+        .caja-btn.active {
+            background: linear-gradient(to bottom, #D4AF37, #B8860B);
+            border-color: #FFD700; color: #2a1c0f; font-weight: bold;
+            box-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+        }
+        .caja-color { width: 30px; height: 30px; border-radius: 5px; border: 2px solid #D4AF37; flex-shrink: 0; }
+        .caja-info { flex: 1; text-align: left; }
+        .control-group { margin-bottom: 20px; }
+        .control-label { display: block; font-size: 0.95rem; font-weight: 600; color: #D4AF37; margin-bottom: 8px; }
+        input[type="range"] {
+            width: 100%; height: 10px;
+            background: linear-gradient(to right, #8B4513, #D4AF37);
+            border-radius: 5px; outline: none;
+            border: 1px solid #D4AF37;
+            -webkit-appearance: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px; height: 24px;
+            background: linear-gradient(135deg, #FFD700, #D4AF37);
+            border: 3px solid #8B4513;
+            border-radius: 50%; cursor: pointer;
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.8);
+        }
+        input[type="range"]::-moz-range-thumb {
+            width: 24px; height: 24px;
+            background: linear-gradient(135deg, #FFD700, #D4AF37);
+            border: 3px solid #8B4513;
+            border-radius: 50%; cursor: pointer;
+            box-shadow: 0 0 10px rgba(212, 175, 55, 0.8);
+        }
+        .alert-box {
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.3), rgba(185, 28, 28, 0.4));
+            border: 2px solid #B71C1C; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+        }
+        .alert-box p { margin: 3px 0; font-size: 0.8em; }
+        .success-box {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(5, 150, 105, 0.4));
+            border: 2px solid #10b981; border-radius: 8px; padding: 10px 12px; margin-top: 10px;
+        }
+        .success-box p { margin: 3px 0; font-size: 0.8em; }
+        .info-box {
+            background: linear-gradient(to bottom, rgba(139, 69, 19, 0.4), rgba(42, 28, 15, 0.6));
+            border: 2px solid #D4AF37; border-radius: 10px; padding: 15px; margin-top: 15px;
+            transition: all 0.3s ease;
+        }
+        .info-box:hover { box-shadow: 0 0 20px rgba(212, 175, 55, 0.4); transform: translateY(-2px); }
+        .info-row {
+            display: flex; justify-content: space-between;
+            margin: 8px 0; font-size: 0.95em; padding: 5px;
+            border-radius: 5px; transition: background 0.2s ease;
+        }
+        .info-row:hover { background: rgba(212, 175, 55, 0.1); }
+        .info-value { font-weight: bold; color: #D4AF37; }
+        #canvas-container {
+            width: 100%; height: 650px;
+            background: radial-gradient(ellipse at center, #2a1c0f 0%, #1a1207 100%);
+            border-radius: 15px; position: relative; overflow: hidden;
+            box-shadow: inset 0 4px 20px rgba(0, 0, 0, 0.3), 0 0 15px rgba(139, 69, 19, 0.5);
+            border: 3px solid #8B4513;
+        }
+        #canvas-container canvas { display: block; width: 100% !important; height: 100% !important; object-fit: contain; }
+        .status-indicator {
+            position: absolute; top: 20px; right: 20px;
+            background: rgba(42, 28, 15, 0.95);
+            padding: 15px 20px; border-radius: 10px;
+            border: 2px solid #D4AF37;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.5);
+            z-index: 10; backdrop-filter: blur(10px);
+        }
+        .status-light {
+            display: inline-block; width: 15px; height: 15px;
+            border-radius: 50%; margin-right: 10px;
+            box-shadow: 0 0 10px currentColor;
+        }
+        .panel-botones {
+            background: radial-gradient(ellipse at center, #2a1c0f 0%, #1a1207 100%),
+                        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(139, 69, 19, 0.2) 2px, rgba(139, 69, 19, 0.2) 4px);
+            border: 3px solid #8B4513; border-radius: 12px; padding: 15px;
+            box-shadow: 0 0 30px rgba(139, 69, 19, 0.7), inset 0 0 50px rgba(0, 0, 0, 0.8);
+            margin-top: 15px;
+        }
+        .botones-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .btn-control-externo {
+            padding: 12px 10px; font-size: 0.85rem;
+            border: 2px solid; border-radius: 10px; cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            font-weight: 700; font-family: 'Cinzel', serif;
+            letter-spacing: 0.5px; text-transform: uppercase;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5), inset 0 1px 3px rgba(255, 255, 255, 0.2);
+            display: flex; flex-direction: column; align-items: center;
+            justify-content: center; gap: 5px;
+            position: relative; overflow: hidden; min-height: 70px;
+        }
+        .btn-control-externo::before {
+            content: ""; position: absolute; top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transition: left 0.6s;
+        }
+        .btn-control-externo:hover::before { left: 100%; }
+        .btn-control-externo:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(0.5); }
+        .btn-control-externo:not(:disabled):hover {
+            transform: translateY(-8px) scale(1.05);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.8), inset 0 2px 6px rgba(255, 255, 255, 0.4);
+        }
+        .btn-control-externo:not(:disabled):active { transform: translateY(-4px) scale(1.02); }
+        .btn-aplicar-ext { background: linear-gradient(135deg, #10b981, #059669, #047857); border-color: #34d399; color: #fff; }
+        .btn-liberar-ext { background: linear-gradient(135deg, #f59e0b, #d97706, #b45309); border-color: #fbbf24; color: #fff; }
+        .btn-reiniciar-ext { background: linear-gradient(135deg, #ef4444, #dc2626, #b91c1c); border-color: #f87171; color: #fff; }
+        .btn-demo-ext { background: linear-gradient(135deg, #8b5cf6, #7c3aed, #6d28d9); border-color: #a78bfa; color: #fff; }
+        .btn-icon { font-size: 1.8em; line-height: 1; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3)); }
+        .btn-label { font-size: 0.85em; font-weight: bold; text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .btn-sublabel { font-size: 0.7em; opacity: 0.85; font-weight: 500; font-family: 'Raleway', sans-serif; text-transform: none; }
+        .formula-section { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin-top: 20px; }
+        .formula-card {
+            background: linear-gradient(to bottom, rgba(139, 69, 19, 0.3), rgba(42, 28, 15, 0.5));
+            border: 2px solid #8B4513; border-radius: 10px; padding: 20px;
+            text-align: center; transition: all 0.3s ease; cursor: pointer;
+        }
+        .formula-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5); border-color: #D4AF37; }
+        .formula-card.active {
+            border-color: #FFD700; box-shadow: 0 0 25px rgba(255, 215, 0, 0.6);
+            background: linear-gradient(to bottom, rgba(212, 175, 55, 0.3), rgba(139, 69, 19, 0.4));
+        }
+        .formula-text { font-family: 'Courier New', monospace; font-size: 1.3em; color: #D4AF37; font-weight: bold; margin-bottom: 10px; }
+        .formula-description {
+            max-height: 0; overflow: hidden;
+            transition: max-height 0.4s ease, margin-top 0.4s ease;
+            font-size: 0.9em; color: #e4d6a7; line-height: 1.6; text-align: left;
+        }
+        .formula-card.active .formula-description { max-height: 200px; margin-top: 15px; }
+        .objetivo-section {
+            background: radial-gradient(ellipse at center, #2a1c0f 0%, #1a1207 100%),
+                        repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(139, 69, 19, 0.2) 2px, rgba(139, 69, 19, 0.2) 4px);
+            border: 3px solid #8B4513; border-radius: 12px; padding: 20px;
+            box-shadow: 0 0 30px rgba(139, 69, 19, 0.7), inset 0 0 50px rgba(0, 0, 0, 0.8);
+            margin-top: 20px;
+        }
+        .objetivo-section h2 { border-bottom: 2px solid #8B4513; padding-bottom: 10px; margin-bottom: 15px; }
+        .objetivo-content { font-size: 1em; line-height: 1.8; color: #e4d6a7; }
+        .objetivo-list { margin-top: 15px; padding-left: 0; list-style: none; }
+        .objetivo-list li { margin-bottom: 10px; position: relative; padding-left: 30px; }
+        .objetivo-list li::before { content: "⚙"; position: absolute; left: 0; color: #D4AF37; font-size: 1.2em; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+        .btn-control-externo.running { animation: pulse 1.5s infinite; }
+        @media (max-width: 1200px) {
+            .content-grid { grid-template-columns: 1fr; }
+            h1 { font-size: 2rem; }
+            h1::before, h1::after { display: none; }
+            .formula-section { grid-template-columns: 1fr; }
+            .botones-grid { grid-template-columns: repeat(2, 1fr); }
+            #canvas-container { height: 500px; }
+        }
+        @media (max-width: 600px) {
+            .botones-grid { grid-template-columns: 1fr; }
+            #canvas-container { height: 400px; }
+        }
+        @media (min-width: 1400px) { #canvas-container { height: 750px; } }
+    </style>
+</head>
+<body>
+    <div class="decorative-elements">
+        <div class="gear gear-1">⚙</div>
+        <div class="gear gear-2">⚙</div>
+        <div class="gear gear-3">⚙</div>
+    </div>
+    <div class="container">
+        <h1>PRENSA HIDRÁULICA</h1>
+        <p class="subtitle">Las Aventuras de Pascal - Simulación Interactiva 3D</p>
+        <div class="content-grid">
+            <div class="panel">
+                <h2>📦 Seleccionar Caja</h2>
+                <div id="cajas-container"></div>
+                <h2 style="margin-top: 30px;">⚙️ Parámetros</h2>
+                <div class="control-group">
+                    <label class="control-label">Fuerza (F₁): <span id="fuerza-value">500</span> N</label>
+                    <input type="range" id="fuerza-input" min="100" max="3000" step="50" value="500">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Área A₁: <span id="area1-value">0.01</span> m²</label>
+                    <input type="range" id="area1-input" min="0.005" max="0.03" step="0.005" value="0.01">
+                </div>
+                <div class="control-group">
+                    <label class="control-label">Área A₂: <span id="area2-value">0.2</span> m²</label>
+                    <input type="range" id="area2-input" min="0.05" max="0.5" step="0.01" value="0.2">
+                </div>
+                <div class="info-box">
+                    <h2 style="border: none; padding: 0; margin-bottom: 15px; font-size: 1.2em;">📊 Resultados</h2>
+                    <div class="info-row"><span>Presión:</span><span class="info-value" id="presion-display">0 Pa</span></div>
+                    <div class="info-row"><span>Fuerza F₂:</span><span class="info-value" id="fuerza2-display" style="color: #10b981;">0 N</span></div>
+                    <div class="info-row"><span>Ventaja Mecánica:</span><span class="info-value" id="ventaja-display" style="color: #8b5cf6;">0x</span></div>
+                    <div class="info-row"><span>Altura Levantada:</span><span class="info-value" id="altura-display" style="color: #06b6d4;">0 cm</span></div>
+                    <div class="info-row" style="border-top: 1px solid rgba(212, 175, 55, 0.3); margin-top: 10px; padding-top: 10px;">
+                        <span style="font-size: 0.85em; opacity: 0.9;">Relación de Áreas:</span>
+                        <span class="info-value" id="relacion-areas" style="color: #f59e0b; font-size: 0.85em;">0x</span>
+                    </div>
+                    <div class="info-row">
+                        <span style="font-size: 0.85em; opacity: 0.9;">Eficiencia:</span>
+                        <span class="info-value" id="eficiencia-display" style="color: #10b981; font-size: 0.85em;">0%</span>
+                    </div>
+                </div>
+            </div>
+            <div>
+                <div class="panel">
+                    <h2>🔧 Simulación 3D</h2>
+                    <div id="canvas-container">
+                        <div class="status-indicator">
+                            <span class="status-light" style="background-color: #10b981;"></span>
+                            <span id="status-text">✅ LISTO</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel-botones">
+                    <div class="botones-grid">
+                        <button class="btn-control-externo btn-aplicar-ext" id="btn-aplicar-ext">
+                            <span class="btn-icon">▶</span>
+                            <span class="btn-label">APLICAR</span>
+                        </button>
+                        <button class="btn-control-externo btn-liberar-ext" id="btn-liberar-ext">
+                            <span class="btn-icon">⏸</span>
+                            <span class="btn-label">LIBERAR</span>
+                        </button>
+                        <button class="btn-control-externo btn-reiniciar-ext" id="btn-reiniciar-ext">
+                            <span class="btn-icon">↻</span>
+                            <span class="btn-label">REINICIAR</span>
+                        </button>
+                        <button class="btn-control-externo btn-demo-ext" id="btn-demo-ext">
+                            <span class="btn-icon">🎬</span>
+                            <span class="btn-label">DEMO AUTO</span>
+                            <span class="btn-sublabel">3 ciclos</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="alert-container"></div>
+            </div>
+        </div>
+        <div class="panel" style="margin-top: 20px;">
+            <h2>📐 Ley de Pascal</h2>
+            <div class="formula-section">
+                <div class="formula-card" id="formula-1">
+                    <p class="formula-text">P = F₁ / A₁</p>
+                    <p style="font-size: 0.9em; color: #e4d6a7;">Presión</p>
+                    <div class="formula-description">
+                        <strong>💡 ¿Para qué sirve?</strong><br>
+                        Esta fórmula calcula la <strong>presión</strong> que se aplica al fluido. Es la fuerza (F₁) dividida entre el área (A₁) del émbolo pequeño. Esta presión se transmite por igual a todo el fluido hidráulico.
+                    </div>
+                </div>
+                <div class="formula-card" id="formula-2">
+                    <p class="formula-text">F₂ = P × A₂</p>
+                    <p style="font-size: 0.9em; color: #e4d6a7;">Fuerza de salida</p>
+                    <div class="formula-description">
+                        <strong>💡 ¿Para qué sirve?</strong><br>
+                        Esta fórmula calcula la <strong>fuerza de salida</strong> (F₂) que puede levantar la caja. Se obtiene multiplicando la presión (P) por el área del émbolo grande (A₂). ¡Aquí es donde multiplicamos la fuerza!
+                    </div>
+                </div>
+                <div class="formula-card" id="formula-3">
+                    <p class="formula-text">F₁/A₁ = F₂/A₂</p>
+                    <p style="font-size: 0.9em; color: #e4d6a7;">Principio de Pascal</p>
+                    <div class="formula-description">
+                        <strong>💡 ¿Para qué sirve?</strong><br>
+                        Esta es la <strong>Ley de Pascal</strong> completa. Nos dice que la presión es igual en ambos lados del sistema hidráulico. Por eso podemos levantar objetos pesados con poca fuerza.
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="panel objetivo-section">
+            <h2>🎯 Objetivo de la Simulación</h2>
+            <div class="objetivo-content">
+                <p>Esta simulación interactiva te permite comprender de forma práctica el <strong>Principio de Pascal</strong> y cómo funciona una prensa hidráulica en la vida real.</p>
+                <ul class="objetivo-list">
+                    <li><strong>Visualizar</strong> cómo una pequeña fuerza aplicada en un área pequeña puede generar una fuerza mucho mayor en un área más grande.</li>
+                    <li><strong>Experimentar</strong> con diferentes parámetros (fuerza, áreas) para entender la relación entre presión y fuerza.</li>
+                    <li><strong>Observar</strong> en 3D el comportamiento del fluido hidráulico y el movimiento de los émbolos en tiempo real.</li>
+                    <li><strong>Comprender</strong> por qué la presión se transmite uniformemente en todas direcciones dentro de un fluido confinado.</li>
+                    <li><strong>Aplicar</strong> conceptos físicos a situaciones reales como gatos hidráulicos, frenos de automóviles y maquinaria industrial.</li>
+                    <li><strong>Analizar</strong> la relación entre ventaja mecánica, eficiencia del sistema y conservación de energía.</li>
+                </ul>
+                <p style="margin-top: 15px; padding: 10px; background: rgba(212, 175, 55, 0.1); border-left: 3px solid #D4AF37; border-radius: 5px; font-size: 0.9em;">
+                    🔬 <strong>Dato curioso:</strong> El Principio de Pascal, descubierto en 1653, es la base de la mayoría de sistemas hidráulicos modernos, desde excavadoras hasta sistemas de frenos de aviones.
+                </p>
+                <p style="margin-top: 15px; font-style: italic; color: #D4AF37;">
+                    💡 <strong>Tip:</strong> Prueba diferentes combinaciones de cajas y fuerzas para descubrir cuándo el sistema puede o no levantar cada carga. ¡La física en acción!
+                </p>
+            </div>
+        </div>
+    </div>
+    <script>
+        const cajas = [
+            { id: 'caja1', nombre: '📦 Caja Pequeña', peso: 500, color: 0x3b82f6, tamano: 0.8 },
+            { id: 'caja2', nombre: '📦 Caja Mediana', peso: 5000, color: 0x10b981, tamano: 1.2 },
+            { id: 'caja3', nombre: '📦 Caja Grande', peso: 15000, color: 0xf59e0b, tamano: 1.6 },
+            { id: 'caja4', nombre: '📦 Caja Pesada', peso: 30000, color: 0xef4444, tamano: 2.0 },
+            { id: 'caja5', nombre: '📦 Caja Gigante', peso: 50000, color: 0x8b5cf6, tamano: 2.4 }
+        ];
+        let cajaSeleccionada = cajas[0], fuerzaEntrada = 500, areaEntrada = 0.01, areaSalida = 0.2, altura = 0;
+        let isLifting = false, isDemoRunning = false, demoCiclos = 3, cicloActual = 0;
+        const alturaMaxima = 3;
+        let scene, camera, renderer, cajaRef, emboloGrandeRef, emboloPequenoRef, plataformaRef;
+        let smallFluid, largeFluid, centralFluid, forceArrowDown, forceArrowUp, pressureArrow;
+        let liftingInterval = null, animationFrameId = null;
+
+        function initUI() {
+            const cajasContainer = document.getElementById('cajas-container');
+            cajas.forEach(caja => {
+                const btn = document.createElement('button');
+                btn.className = 'caja-btn';
+                if (caja.id === cajaSeleccionada.id) btn.classList.add('active');
+                btn.innerHTML = `
+                    <div class="caja-color" style="background-color: #${caja.color.toString(16).padStart(6, '0')};"></div>
+                    <div class="caja-info">
+                        <div style="font-weight: bold; font-size: 0.95em;">${caja.nombre}</div>
+                        <div style="font-size: 0.85em; opacity: 0.8;">${caja.peso} N (${(caja.peso / 9.81).toFixed(0)} kg)</div>
+                    </div>
+                `;
+                btn.onclick = () => seleccionarCaja(caja);
+                cajasContainer.appendChild(btn);
+            });
+            document.getElementById('fuerza-input').oninput = (e) => {
+                fuerzaEntrada = Number(e.target.value);
+                document.getElementById('fuerza-value').textContent = fuerzaEntrada;
+                actualizarCalculos();
+            };
+            document.getElementById('area1-input').oninput = (e) => {
+                areaEntrada = Number(e.target.value);
+                document.getElementById('area1-value').textContent = areaEntrada;
+                actualizarCalculos();
+            };
+            document.getElementById('area2-input').oninput = (e) => {
+                areaSalida = Number(e.target.value);
+                document.getElementById('area2-value').textContent = areaSalida;
+                actualizarCalculos();
+            };
+            document.getElementById('btn-aplicar-ext').onclick = levantarCaja;
+            document.getElementById('btn-liberar-ext').onclick = bajarCaja;
+            document.getElementById('btn-reiniciar-ext').onclick = reiniciar;
+            document.getElementById('btn-demo-ext').onclick = iniciarDemo;
+            document.querySelectorAll('.formula-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    this.classList.toggle('active');
+                });
+            });
+            actualizarCalculos();
+        }
+
+        function seleccionarCaja(caja) {
+            if (isDemoRunning || isLifting) return;
+            cajaSeleccionada = caja;
+            document.querySelectorAll('.caja-btn').forEach((btn, i) => {
+                btn.classList.toggle('active', cajas[i].id === caja.id);
+            });
+            altura = 0;
+            isLifting = false;
+            actualizarCalculos();
+            recrearCaja();
+        }
+
+        function actualizarCalculos() {
+            const presion = fuerzaEntrada / areaEntrada;
+            const fuerzaSalida = presion * areaSalida;
+            const ventajaMecanica = fuerzaSalida / fuerzaEntrada;
+            const puedeLevantar = fuerzaSalida >= cajaSeleccionada.peso;
+            const relacionAreas = areaSalida / areaEntrada;
+            const eficiencia = puedeLevantar ? Math.min((cajaSeleccionada.peso / fuerzaSalida) * 100, 100) : 0;
+            
+            document.getElementById('presion-display').textContent = presion.toFixed(0) + ' Pa';
+            document.getElementById('fuerza2-display').textContent = fuerzaSalida.toFixed(0) + ' N';
+            document.getElementById('ventaja-display').textContent = ventajaMecanica.toFixed(1) + 'x';
+            document.getElementById('altura-display').textContent = (altura * 100).toFixed(1) + ' cm';
+            document.getElementById('relacion-areas').textContent = relacionAreas.toFixed(1) + 'x';
+            document.getElementById('eficiencia-display').textContent = eficiencia.toFixed(1) + '%';
+            
+            const alertContainer = document.getElementById('alert-container');
+            if (!puedeLevantar) {
+                const deficit = cajaSeleccionada.peso - fuerzaSalida;
+                alertContainer.innerHTML = `
+                    <div class="alert-box">
+                        <p style="font-weight: bold; font-size: 0.85em;">⚠️ Fuerza Insuficiente</p>
+                        <p style="opacity: 0.9; font-size: 0.75em;">Se necesitan ${cajaSeleccionada.peso} N | Faltan ${deficit.toFixed(0)} N</p>
+                    </div>
+                `;
+            } else {
+                const exceso = fuerzaSalida - cajaSeleccionada.peso;
+                if (exceso > cajaSeleccionada.peso * 0.5) {
+                    alertContainer.innerHTML = `
+                        <div class="success-box">
+                            <p style="font-weight: bold; font-size: 0.85em;">✅ Sistema Óptimo</p>
+                            <p style="opacity: 0.9; font-size: 0.75em;">Exceso de fuerza: ${exceso.toFixed(0)} N</p>
+                        </div>
+                    `;
+                } else {
+                    alertContainer.innerHTML = '';
+                }
+            }
+            actualizarEstado(puedeLevantar);
+            actualizarBotones(puedeLevantar);
+        }
+
+        function actualizarEstado(puedeLevantar) {
+            const statusLight = document.querySelector('.status-light');
+            const statusText = document.getElementById('status-text');
+            if (isDemoRunning) {
+                statusLight.style.backgroundColor = '#8b5cf6';
+                statusText.textContent = `🎬 DEMO - CICLO ${cicloActual}/${demoCiclos}`;
+            } else if (isLifting) {
+                statusLight.style.backgroundColor = '#f59e0b';
+                statusText.textContent = '⚙️ EN OPERACIÓN';
+            } else if (puedeLevantar) {
+                statusLight.style.backgroundColor = '#10b981';
+                statusText.textContent = '✅ LISTO';
+            } else {
+                statusLight.style.backgroundColor = '#ef4444';
+                statusText.textContent = '⛔ INSUFICIENTE';
+            }
+        }
+
+        function actualizarBotones(puedeLevantar) {
+            const btnAplicar = document.getElementById('btn-aplicar-ext');
+            const btnLiberar = document.getElementById('btn-liberar-ext');
+            const btnDemo = document.getElementById('btn-demo-ext');
+            if (isDemoRunning) {
+                btnAplicar.disabled = true;
+                btnLiberar.disabled = true;
+                btnDemo.classList.add('running');
+                btnDemo.innerHTML = `<span class="btn-icon">⏹</span><span class="btn-label">DETENER</span><span class="btn-sublabel">Ciclo ${cicloActual}/${demoCiclos}</span>`;
+            } else {
+                btnDemo.classList.remove('running');
+                btnDemo.innerHTML = `<span class="btn-icon">🎬</span><span class="btn-label">DEMO AUTO</span><span class="btn-sublabel">${demoCiclos} ciclos</span>`;
+                btnAplicar.disabled = isLifting || altura >= alturaMaxima || !puedeLevantar;
+                btnLiberar.disabled = isLifting || altura <= 0;
+            }
+        }
+
+        function levantarCaja() {
+            if (isDemoRunning || isLifting) return;
+            const presion = fuerzaEntrada / areaEntrada;
+            const fuerzaSalida = presion * areaSalida;
+            if (altura < alturaMaxima && fuerzaSalida >= cajaSeleccionada.peso) {
+                isLifting = true;
+                liftingInterval = setInterval(() => {
+                    altura += 0.05;
+                    if (altura >= alturaMaxima) {
+                        altura = alturaMaxima;
+                        isLifting = false;
+                        clearInterval(liftingInterval);
+                        liftingInterval = null;
+                    }
+                    actualizarPosiciones();
+                    actualizarCalculos();
+                }, 50);
+            }
+        }
+
+        function bajarCaja() {
+            if (isDemoRunning || isLifting) return;
+            if (altura > 0) {
+                isLifting = true;
+                liftingInterval = setInterval(() => {
+                    altura -= 0.05;
+                    if (altura <= 0) {
+                        altura = 0;
+                        isLifting = false;
+                        clearInterval(liftingInterval);
+                        liftingInterval = null;
+                    }
+                    actualizarPosiciones();
+                    actualizarCalculos();
+                }, 50);
+            }
+        }
+
+        function reiniciar() {
+            if (liftingInterval) {
+                clearInterval(liftingInterval);
+                liftingInterval = null;
+            }
+            isDemoRunning = false;
+            altura = 0;
+            isLifting = false;
+            cicloActual = 0;
+            actualizarPosiciones();
+            actualizarCalculos();
+        }
+
+        async function iniciarDemo() {
+            if (isDemoRunning) {
+                reiniciar();
+                return;
+            }
+            isDemoRunning = true;
+            cicloActual = 0;
+            for (let i = 1; i <= demoCiclos && isDemoRunning; i++) {
+                cicloActual = i;
+                actualizarCalculos();
+                await sleep(500);
+                isLifting = true;
+                while (altura < alturaMaxima && isDemoRunning) {
+                    altura += 0.04;
+                    if (altura > alturaMaxima) altura = alturaMaxima;
+                    actualizarPosiciones();
+                    actualizarCalculos();
+                    await sleep(25);
+                }
+                isLifting = false;
+                await sleep(1000);
+                if (!isDemoRunning) break;
+                isLifting = true;
+                while (altura > 0 && isDemoRunning) {
+                    altura -= 0.04;
+                    if (altura < 0) altura = 0;
+                    actualizarPosiciones();
+                    actualizarCalculos();
+                    await sleep(25);
+                }
+                isLifting = false;
+                if (i < demoCiclos) await sleep(800);
+            }
+            isDemoRunning = false;
+            cicloActual = 0;
+            actualizarCalculos();
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            if (!container) return;
+            
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1207);
+            scene.fog = new THREE.Fog(0x1a1207, 15, 50);
+            camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 200);
+            camera.position.set(10, 6, 12);
+            camera.lookAt(0, 3, 0);
+            renderer = new THREE.WebGLRenderer({ antialias: true });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            container.appendChild(renderer.domElement);
+            setupOrbitControls();
+            setupLighting();
+            createHydraulicSystem();
+            animate();
+            window.addEventListener('resize', handleResize);
+        }
+
+        function setupOrbitControls() {
+            let isDragging = false, previousMousePosition = { x: 0, y: 0 }, rotationAngle = 0, verticalAngle = 0;
+            const rotationSpeed = 0.005;
+            renderer.domElement.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                previousMousePosition = { x: e.clientX, y: e.clientY };
+            });
+            renderer.domElement.addEventListener('mousemove', (e) => {
+                if (isDragging) {
+                    const deltaX = e.clientX - previousMousePosition.x;
+                    const deltaY = e.clientY - previousMousePosition.y;
+                    rotationAngle -= deltaX * rotationSpeed;
+                    verticalAngle += deltaY * rotationSpeed;
+                    verticalAngle = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, verticalAngle));
+                    const radius = Math.sqrt(camera.position.x ** 2 + camera.position.z ** 2);
+                    camera.position.x = radius * Math.sin(rotationAngle);
+                    camera.position.z = radius * Math.cos(rotationAngle);
+                    camera.position.y = 6 + radius * Math.sin(verticalAngle);
+                    camera.lookAt(0, 3, 0);
+                    previousMousePosition = { x: e.clientX, y: e.clientY };
+                }
+            });
+            renderer.domElement.addEventListener('mouseup', () => isDragging = false);
+            renderer.domElement.addEventListener('mouseleave', () => isDragging = false);
+            renderer.domElement.addEventListener('wheel', (e) => {
+                e.preventDefault();
+                const currentDistance = Math.sqrt(camera.position.x ** 2 + camera.position.z ** 2);
+                const newDistance = currentDistance + (e.deltaY > 0 ? 0.5 : -0.5);
+                const clampedDistance = Math.max(10, Math.min(30, newDistance));
+                const ratio = clampedDistance / currentDistance;
+                camera.position.x *= ratio;
+                camera.position.z *= ratio;
+                camera.lookAt(0, 3, 0);
+            }, { passive: false });
+        }
+
+        function setupLighting() {
+            scene.add(new THREE.AmbientLight(0xffffff, 0.6));
+            const mainLight = new THREE.DirectionalLight(0xffffff, 1.0);
+            mainLight.position.set(12, 15, 10);
+            mainLight.castShadow = true;
+            mainLight.shadow.mapSize.width = 2048;
+            mainLight.shadow.mapSize.height = 2048;
+            mainLight.shadow.camera.left = mainLight.shadow.camera.bottom = -15;
+            mainLight.shadow.camera.right = mainLight.shadow.camera.top = 15;
+            mainLight.shadow.bias = -0.001;
+            scene.add(mainLight);
+            scene.add(new THREE.DirectionalLight(0xD4AF37, 0.4).position.set(-10, 8, -10));
+            scene.add(new THREE.DirectionalLight(0x4fc3f7, 0.3).position.set(5, 5, -8));
+            const fluidLight = new THREE.PointLight(0x0ea5e9, 1.2, 20);
+            fluidLight.position.set(0, 3, 0);
+            scene.add(fluidLight);
+        }
+
+        function createHydraulicSystem() {
+            const metalMat = new THREE.MeshPhongMaterial({ color: 0x8B4513, shininess: 60 });
+            const brassMat = new THREE.MeshPhongMaterial({ color: 0xD4AF37, shininess: 80, specular: 0xFFFFFF });
+            const fluidMat = new THREE.MeshPhongMaterial({ color: 0x1e88e5, shininess: 80, specular: 0x4fc3f7, emissive: 0x0d47a1, emissiveIntensity: 0.2, transparent: true, opacity: 0.9 });
+            const glassMat = new THREE.MeshPhongMaterial({ color: 0x88CCFF, transparent: true, opacity: 0.25, side: THREE.DoubleSide, shininess: 90 });
+            
+            const base = new THREE.Mesh(new THREE.BoxGeometry(16, 0.8, 8), metalMat);
+            base.position.y = 0.4;
+            base.receiveShadow = base.castShadow = true;
+            scene.add(base);
+
+            const CYLINDER_HEIGHT = 5.0, BASE_HEIGHT = 0.8;
+            const smallCylinder = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, CYLINDER_HEIGHT, 32), glassMat);
+            smallCylinder.position.set(-4, CYLINDER_HEIGHT/2 + BASE_HEIGHT, 0);
+            scene.add(smallCylinder);
+            
+            const largeCylinder = new THREE.Mesh(new THREE.CylinderGeometry(1.8, 1.8, CYLINDER_HEIGHT, 32), glassMat);
+            largeCylinder.position.set(4, CYLINDER_HEIGHT/2 + BASE_HEIGHT, 0);
+            scene.add(largeCylinder);
+
+            const centralTube = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 8, 32), new THREE.MeshPhongMaterial({ color: 0x505050, shininess: 90, specular: 0xAAAAAA }));
+            centralTube.rotation.z = Math.PI / 2;
+            centralTube.position.set(0, BASE_HEIGHT + 0.4, 0);
+            centralTube.castShadow = true;
+            scene.add(centralTube);
+
+            centralFluid = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 7.6, 32), fluidMat.clone());
+            centralFluid.rotation.z = Math.PI / 2;
+            centralFluid.position.set(0, BASE_HEIGHT + 0.4, 0);
+            scene.add(centralFluid);
+
+            const initialSmallHeight = CYLINDER_HEIGHT * 0.7, initialLargeHeight = 1.0;
+            smallFluid = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, initialSmallHeight, 32), fluidMat.clone());
+            smallFluid.position.set(-4, BASE_HEIGHT + initialSmallHeight/2, 0);
+            scene.add(smallFluid);
+
+            largeFluid = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, initialLargeHeight, 32), fluidMat.clone());
+            largeFluid.position.set(4, BASE_HEIGHT + initialLargeHeight/2, 0);
+            scene.add(largeFluid);
+
+            emboloPequenoRef = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.6, 32), brassMat);
+            emboloPequenoRef.position.set(-4, BASE_HEIGHT + initialSmallHeight + 0.3, 0);
+            emboloPequenoRef.castShadow = true;
+            scene.add(emboloPequenoRef);
+
+            const vastago = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 1.5, 16), brassMat);
+            vastago.position.set(-4, CYLINDER_HEIGHT + BASE_HEIGHT + 0.75, 0);
+            scene.add(vastago);
+
+            const empunadura = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 16), new THREE.MeshPhongMaterial({ color: 0xef4444, shininess: 60 }));
+            empunadura.position.set(-4, CYLINDER_HEIGHT + BASE_HEIGHT + 1.6, 0);
+            scene.add(empunadura);
+
+            emboloGrandeRef = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 0.6, 32), brassMat);
+            emboloGrandeRef.position.set(4, BASE_HEIGHT + initialLargeHeight + 0.3, 0);
+            emboloGrandeRef.castShadow = true;
+            scene.add(emboloGrandeRef);
+
+            plataformaRef = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.3, 32), new THREE.MeshPhongMaterial({ color: 0xfbbf24, shininess: 70 }));
+            plataformaRef.position.set(4, BASE_HEIGHT + initialLargeHeight + 0.75, 0);
+            plataformaRef.castShadow = plataformaRef.receiveShadow = true;
+            scene.add(plataformaRef);
+
+            cajaRef = crearCaja(cajaSeleccionada.color, cajaSeleccionada.tamano);
+            cajaRef.position.set(4, BASE_HEIGHT + initialLargeHeight + 1.05 + cajaSeleccionada.tamano / 2, 0);
+            scene.add(cajaRef);
+            
+            createForceArrows();
+        }
+
+        function createForceArrows() {
+            forceArrowDown = new THREE.Group();
+            const downMat = new THREE.MeshPhongMaterial({ color: 0xFF3333, shininess: 80, emissive: 0x880000, emissiveIntensity: 0.3 });
+            forceArrowDown.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 2.0, 16), downMat));
+            forceArrowDown.children[0].position.y = -1.0;
+            const downHead = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.8, 16), downMat);
+            downHead.position.y = -2.0;
+            downHead.rotation.x = Math.PI;
+            forceArrowDown.add(downHead);
+            forceArrowDown.add(createTextSprite('F₁', 0xFF3333));
+            forceArrowDown.children[2].position.set(0, 0.5, 0);
+            forceArrowDown.position.set(-4, 8, 0);
+            forceArrowDown.visible = false;
+            scene.add(forceArrowDown);
+
+            forceArrowUp = new THREE.Group();
+            const upMat = new THREE.MeshPhongMaterial({ color: 0x33FF33, shininess: 80, emissive: 0x008800, emissiveIntensity: 0.3 });
+            forceArrowUp.add(new THREE.Mesh(new THREE.CylinderGeometry(0.10, 0.10, 1.2, 16), upMat));
+            forceArrowUp.children[0].position.y = 0.6;
+            forceArrowUp.add(new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.5, 16), upMat));
+            forceArrowUp.children[1].position.y = 1.2;
+            forceArrowUp.add(createTextSprite('F₂', 0x33FF33));
+            forceArrowUp.children[2].position.set(0, 1.7, 0);
+            forceArrowUp.position.set(4, 3.5, 0);
+            forceArrowUp.visible = false;
+            scene.add(forceArrowUp);
+
+            pressureArrow = new THREE.Group();
+            const pressMat = new THREE.MeshPhongMaterial({ color: 0xFFD700, shininess: 80, emissive: 0xFF8800, emissiveIntensity: 0.4 });
+            const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 1.5, 16), pressMat);
+            shaft.rotation.z = Math.PI / 2;
+            shaft.position.x = 0.75;
+            pressureArrow.add(shaft);
+            const head = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.6, 16), pressMat);
+            head.rotation.z = -Math.PI / 2;
+            head.position.x = 1.5;
+            pressureArrow.add(head);
+            pressureArrow.add(createTextSprite('P', 0xFFD700));
+            pressureArrow.children[2].position.set(0, 0.8, 0);
+            pressureArrow.position.set(0, 2.0, 0);
+            pressureArrow.visible = false;
+            scene.add(pressureArrow);
+        }
+
+        function createTextSprite(text, color) {
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 256;
+            canvas.height = 128;
+            ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`;
+            ctx.font = 'Bold 80px Arial';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(text, 128, 64);
+            const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true }));
+            sprite.scale.set(1.5, 0.75, 1);
+            return sprite;
+        }
+
+        function crearCaja(color, tamano) {
+            const group = new THREE.Group();
+            const caja = new THREE.Mesh(new THREE.BoxGeometry(tamano, tamano, tamano), new THREE.MeshPhongMaterial({ color, shininess: 60, specular: 0x444444 }));
+            caja.castShadow = caja.receiveShadow = true;
+            group.add(caja);
+            group.add(new THREE.LineSegments(new THREE.EdgesGeometry(caja.geometry), new THREE.LineBasicMaterial({ color: 0x000000 })));
+            return group;
+        }
+
+        function recrearCaja() {
+            if (!scene || !cajaRef) return;
+            scene.remove(cajaRef);
+            cajaRef.children.forEach(child => {
+                if (child.geometry) child.geometry.dispose();
+                if (child.material) child.material.dispose();
+            });
+            cajaRef = crearCaja(cajaSeleccionada.color, cajaSeleccionada.tamano);
+            cajaRef.position.set(4, 0.8 + 1.0 + 1.05 + cajaSeleccionada.tamano / 2 + altura, 0);
+            scene.add(cajaRef);
+        }
+
+        function actualizarPosiciones() {
+            const BASE_HEIGHT = 0.8, CYLINDER_HEIGHT = 5.0;
+            if (!cajaRef || !emboloGrandeRef || !plataformaRef || !emboloPequenoRef) return;
+            
+            const smallPistonMovement = altura * 0.6;
+            const newSmallPistonY = CYLINDER_HEIGHT + BASE_HEIGHT - 0.3 - smallPistonMovement;
+            emboloPequenoRef.position.y = newSmallPistonY;
+            
+            const smallFluidHeight = Math.max(CYLINDER_HEIGHT * 0.3, Math.min(CYLINDER_HEIGHT * 0.9, newSmallPistonY - BASE_HEIGHT - 0.3));
+            if (smallFluid?.geometry) {
+                smallFluid.geometry.dispose();
+                smallFluid.geometry = new THREE.CylinderGeometry(0.85, 0.85, smallFluidHeight, 32);
+                smallFluid.position.y = BASE_HEIGHT + smallFluidHeight / 2;
+            }
+
+            emboloGrandeRef.position.y = BASE_HEIGHT + 1.0 + altura + 0.3;
+            plataformaRef.position.y = BASE_HEIGHT + 1.0 + altura + 0.75;
+            cajaRef.position.y = BASE_HEIGHT + 1.0 + altura + 1.05 + cajaSeleccionada.tamano / 2;
+
+            const largeFluidHeight = Math.max(0.5, Math.min(CYLINDER_HEIGHT * 0.9, emboloGrandeRef.position.y - BASE_HEIGHT - 0.3));
+            if (largeFluid?.geometry) {
+                largeFluid.geometry.dispose();
+                largeFluid.geometry = new THREE.CylinderGeometry(1.75, 1.75, largeFluidHeight, 32);
+                largeFluid.position.y = BASE_HEIGHT + largeFluidHeight / 2;
+            }
+            updateForceArrows();
+        }
+
+        function updateForceArrows() {
+            const BASE_HEIGHT = 0.8, CYLINDER_HEIGHT = 5.0;
+            const presion = fuerzaEntrada / areaEntrada;
+            const fuerzaSalida = presion * areaSalida;
+            
+            if (forceArrowDown) {
+                forceArrowDown.visible = fuerzaEntrada > 100;
+                if (forceArrowDown.visible) {
+                    const smallPistonMovement = altura * 0.6;
+                    const newSmallPistonY = CYLINDER_HEIGHT + BASE_HEIGHT - 0.3 - smallPistonMovement;
+                    forceArrowDown.position.y = newSmallPistonY + 2.5;
+                    
+                    forceArrowDown.scale.set(1, Math.min(fuerzaEntrada / 1000, 2.0), 1);
+                    const pulse = 0.1 * Math.sin(Date.now() * 0.008);
+                    if (forceArrowDown.children[0]) {
+                        forceArrowDown.children[0].scale.x = forceArrowDown.children[0].scale.z = 1 + pulse;
+                    }
+                }
+            }
+            
+            if (forceArrowUp) {
+                forceArrowUp.visible = fuerzaSalida > 200 && altura > 0.1;
+                if (forceArrowUp.visible) {
+                    forceArrowUp.scale.set(1, Math.min(fuerzaSalida / 5000, 2.5), 1);
+                    forceArrowUp.position.y = 3.5 + altura;
+                    const pulse = 0.1 * Math.sin(Date.now() * 0.008);
+                    if (forceArrowUp.children[0]) {
+                        forceArrowUp.children[0].scale.x = forceArrowUp.children[0].scale.z = 1 + pulse;
+                    }
+                }
+            }
+            if (pressureArrow) {
+                pressureArrow.visible = presion > 1000;
+                if (pressureArrow.visible) {
+                    const intensity = Math.min(presion / 50000, 1);
+                    const flow = (Date.now() * 0.002) % 2;
+                    if (pressureArrow.children[0]) pressureArrow.children[0].position.x = -1 + flow;
+                    if (pressureArrow.children[1]) pressureArrow.children[1].position.x = -0.5 + flow;
+                    const pulse = 0.15 * Math.sin(Date.now() * 0.01) * intensity;
+                    pressureArrow.scale.set(1 + pulse, 1 + pulse, 1 + pulse);
+                }
+            }
+        }
+
+        function animate() {
+            animationFrameId = requestAnimationFrame(animate);
+            if (!renderer || !scene || !camera) return;
+            
+            const time = Date.now() * 0.001;
+            if (smallFluid?.material && largeFluid?.material && centralFluid?.material) {
+                const brightness = 0.15 + Math.sin(time * 2) * 0.05;
+                smallFluid.material.emissiveIntensity = brightness;
+                largeFluid.material.emissiveIntensity = brightness;
+                centralFluid.material.emissiveIntensity = brightness;
+            }
+            if (cajaRef && altura > 0) {
+                cajaRef.rotation.y = Math.sin(time * 10) * 0.002;
+            }
+            if (isLifting || altura > 0 || isDemoRunning) {
+                updateForceArrows();
+            }
+            renderer.render(scene, camera);
+        }
+
+        function handleResize() {
+            const container = document.getElementById('canvas-container');
+            if (!container || !camera || !renderer) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+
+        function cleanup() {
+            if (animationFrameId) cancelAnimationFrame(animationFrameId);
+            if (liftingInterval) clearInterval(liftingInterval);
+            window.removeEventListener('resize', handleResize);
+            if (renderer) renderer.dispose();
+            if (scene) {
+                scene.traverse((object) => {
+                    if (object.geometry) object.geometry.dispose();
+                    if (object.material) {
+                        if (Array.isArray(object.material)) {
+                            object.material.forEach(m => m.dispose());
+                        } else {
+                            object.material.dispose();
+                        }
+                    }
+                });
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initUI();
+            initThreeJS();
+        });
+        window.addEventListener('beforeunload', cleanup);
+    </script>
+</body>
+</html>
